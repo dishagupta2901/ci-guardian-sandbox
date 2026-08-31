@@ -19,3 +19,5 @@ Nothing in here is a real product. It's intentionally small:
 
 Expect this repo to accumulate throwaway branches, draft PRs, and the
 occasional deliberately-broken commit. That's the point.
+
+_Seeded for ci-guardian Phase 1's live_smoke.py demo._
