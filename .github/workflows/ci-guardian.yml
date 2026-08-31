@@ -1,0 +1,95 @@
+name: ci-guardian
+
+# This file is authored here, in the ci-guardian tool repo, and deployed
+# (copied as-is) into every target repo it protects -- GitHub only triggers
+# a workflow on events in the repo that contains it, so it must physically
+# live in e.g. ci-guardian-sandbox/.github/workflows/ci-guardian.yml to
+# react to that repo's PRs and CI runs. It's written to be portable: every
+# step checks out the ci-guardian tool repo explicitly by name into
+# ci-guardian-tool/ rather than assuming it's already present, and every
+# script call passes `${{ github.repository }}` so it always targets
+# whichever repo the workflow is actually running in.
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out ci-guardian tooling
+        uses: actions/checkout@v4
+        with:
+          repository: dishagupta2901/ci-guardian
+          path: ci-guardian-tool
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ci-guardian-mcp
+        working-directory: ci-guardian-tool
+        run: pip install -e ".[dev]"
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Review the PR
+        working-directory: ci-guardian-tool
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          bash scripts/review_pr.sh \
+            "${{ github.repository }}" \
+            "${{ github.event.pull_request.number }}"
+
+  triage-ci-failure:
+    if: >
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out ci-guardian tooling
+        uses: actions/checkout@v4
+        with:
+          repository: dishagupta2901/ci-guardian
+          path: ci-guardian-tool
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ci-guardian-mcp
+        working-directory: ci-guardian-tool
+        run: pip install -e ".[dev]"
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Triage the failing run
+        working-directory: ci-guardian-tool
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          bash scripts/triage_ci_failure.sh \
+            "${{ github.repository }}" \
+            "${{ github.event.workflow_run.id }}"
