@@ -19,3 +19,5 @@ Nothing in here is a real product. It's intentionally small:
 
 Expect this repo to accumulate throwaway branches, draft PRs, and the
 occasional deliberately-broken commit. That's the point.
+
+_Phase 4 demo: this trivial PR was opened to prove ci-guardian.yml fires review_pr.sh automatically via GitHub Actions, with no one running anything by hand._
